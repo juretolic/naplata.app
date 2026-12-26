@@ -1,4 +1,4 @@
-import { html, render, useState, useEffect, useRef } from "./vendor/preact-htm.js";
+import { html, render, useState, useEffect, useRef } from "./preact-htm.js";
 import * as L from "./logika.js";
 
 // ── Postavke koje se lako mijenjaju ───────────────────────────
