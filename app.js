@@ -4,6 +4,11 @@ import * as L from "./logika.js";
 // ── Postavke koje se lako mijenjaju ───────────────────────────
 const LOKACIJE = ["Kod kuće", "Pavić"];
 const STRANE = ["Strana 1", "Strana 2"];
+// Smjer koji piše sitno ispod strane
+const SMJER = {
+  "Kod kuće": { "Strana 1": "Grude - Ljubuški", "Strana 2": "Ljubuški - Grude" },
+  "Pavić": { "Strana 1": "Stadion - Džajić", "Strana 2": "Džajić - Stadion" },
+};
 const PERIODI = [1, 2, 3, 6, 12];
 const KOPIJA_SVAKIH = 30; // dana
 
@@ -48,8 +53,9 @@ const I = {
   naplata: "M3 4h18v10H3zM7 14v7M17 14v7", povijest: "M12 7v5l3 2M12 3a9 9 0 1 0 .01 0", prihodi: "M5 20v-7M12 20V5M19 20v-11",
 };
 const Ikona = ({ i }) => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d=${I[i]} /></svg>`;
+const Smjer = ({ z }) => { const t = SMJER[z.location]?.[z.side]; return t ? html`<small class="smjer">${t}</small>` : null; };
 const Izbor = ({ opcije, v, na, ime }) => html`<div class="izbor" role="group" aria-label=${ime}>
-  ${opcije.map(([k, t]) => html`<button type="button" key=${k} aria-pressed=${v === k ? "true" : "false"} onClick=${() => na(k)}>${t}</button>`)}</div>`;
+  ${opcije.map(([k, t, sitno]) => html`<button type="button" key=${k} aria-pressed=${v === k ? "true" : "false"} onClick=${() => na(k)}>${t}${sitno && html`<small>${sitno}</small>`}</button>`)}</div>`;
 const Natrag = ({ na }) => html`<button class="natrag" onClick=${na}><${Ikona} i="lijevo" />Natrag</button>`;
 const KadPlaceno = ({ v, na }) => {
   const d = L.danas(), j = L.plusDana(d, -1);
@@ -150,7 +156,7 @@ function Naplata({ s, otvori }) {
   const kartica = ({ k, z, st }) => html`<section class="kartica ${st.vrsta}" key=${z.id}>
     <div class="stanje"><span>${st.naslov}</span><span class="broj">${L.km(st.duguje || z.price)}</span></div>
     <button class="tko" onClick=${() => otvori({ vrsta: "klijent", kid: k.id })}><b>${k.name}</b>
-      <span class="sitno">${L.opis(z)}<br />${st.pod}${st.rata > 1 ? `, duguje ${st.rata} ${L.rijec(st.rata, "ratu", "rate", "rata")}` : ""}</span></button>
+      <span class="sitno">${L.opis(z)}<${Smjer} z=${z} />${!SMJER[z.location]?.[z.side] && html`<br />`}${st.pod}${st.rata > 1 ? `, duguje ${st.rata} ${L.rijec(st.rata, "ratu", "rate", "rata")}` : ""}</span></button>
     <button class="g zelen" onClick=${() => otvori({ vrsta: "uplata", kid: k.id, zid: z.id })}><${Ikona} i="kvaka" />Uplatio je</button>
   </section>`;
 
@@ -168,7 +174,7 @@ function Naplata({ s, otvori }) {
     ${uskoro.length > 0 && html`<h2>Uskoro</h2>${uskoro.map(kartica)}`}
     ${uredni.length > 0 && html`<h2>Uredno</h2><div class="lista">${uredni.map(({ k, z }) => html`
       <button class="red" key=${z.id} onClick=${() => otvori({ vrsta: "klijent", kid: k.id })}>
-        <span><b>${k.name}</b><span class="sitno">${L.opis(z)}</span></span>
+        <span><b>${k.name}</b><span class="sitno">${L.opis(z)}<${Smjer} z=${z} /></span></span>
         <span class="desno"><span class="sitno">${z.payMode === "unazad" ? "plaća" : "plaćeno do"}</span><b class="broj">${L.datum(z.nextDue)}</b></span></button>`)}</div>`}
     ${pauza.length > 0 && html`<h2>Pauzirani</h2><div class="lista">${pauza.map((k) => html`
       <button class="red pauza" key=${k.id} onClick=${() => otvori({ vrsta: "klijent", kid: k.id })}><b>${k.name}</b><${Ikona} i="desno" /></button>`)}</div>`}
@@ -192,7 +198,7 @@ function Uplata({ s, kl, ekran, zatvori, spremi }) {
     if (!(broj > 0)) return setGreska("Upiši iznos, na primjer 300.");
     if (spremi(L.uplata(s, kl.id, z.id, { date, amount: broj, rata }), `Upisano: ${kl.name}, ${L.km(broj)}`)) zatvori();
   };
-  return html`<${Natrag} na=${zatvori} /><h1>${kl.name}</h1><p class="sitno">${L.opis(z)}, ${L.km(z.price)} za ${L.zaMjeseci(z.periodMonths)}</p>
+  return html`<${Natrag} na=${zatvori} /><h1>${kl.name}</h1><p class="sitno">${L.opis(z)}, ${L.km(z.price)} za ${L.zaMjeseci(z.periodMonths)}<${Smjer} z=${z} /></p>
     <${KadPlaceno} v=${date} na=${setDate} />
     <div class="oznaka">Za koliko je platio?</div>
     <div class="koliko"><button aria-label="Manje" disabled=${rata < 2} onClick=${() => promijeni(rata - 1)}><${Ikona} i="minus" /></button>
@@ -239,7 +245,7 @@ function Klijent({ s, kl, otvori, zatvori, spremi }) {
     ${kl.note && html`<p class="biljeska">${kl.note}</p>`}
     ${kl.rentals.map((z) => { const st = L.status(z); return html`<section class="kartica ${kl.active ? st.vrsta : ""}" key=${z.id}>
       ${kl.active && st.vrsta !== "uredno" && html`<div class="stanje"><span>${st.naslov}</span><span class="broj">${L.km(st.duguje || z.price)}</span></div>`}
-      <div class="tko"><b>${L.opis(z)}</b><span class="sitno">${L.km(z.price)} za ${L.zaMjeseci(z.periodMonths)}, plaća ${z.payMode === "unazad" ? "na kraju" : "unaprijed"}${kl.active ? html`<br />${st.pod}` : ""}</span></div>
+      <div class="tko"><b>${L.opis(z)}</b><span class="sitno"><${Smjer} z=${z} />${L.km(z.price)} za ${L.zaMjeseci(z.periodMonths)}, plaća ${z.payMode === "unazad" ? "na kraju" : "unaprijed"}${kl.active ? html`<br />${st.pod}` : ""}</span></div>
       ${kl.active ? html`<button class="g zelen" onClick=${() => otvori({ vrsta: "uplata", kid: kl.id, zid: z.id })}><${Ikona} i="kvaka" />Uplatio je</button>` : html`<div style="height:12px"></div>`}
     </section>`; })}
     <div class="kraj">
@@ -311,7 +317,7 @@ function Uredi({ s, kl, ekran, zatvori, spremi }) {
         na=${(k) => mij(z.id, k === "drugo" ? { drugo: true, location: z.drugo ? z.location : "" } : { drugo: false, location: k })} />
       ${z.drugo && html`<input aria-label="Lokacija" placeholder="Upiši lokaciju" value=${z.location} onInput=${(e) => mij(z.id, { location: e.target.value })} />`}
       <div class="oznaka">Koja strana?</div>
-      <${Izbor} ime="Strana" v=${z.side} opcije=${[...STRANE.map((x) => [x, x]), ["", "Cijeli"]]} na=${(side) => mij(z.id, { side })} />
+      <${Izbor} ime="Strana" v=${z.side} opcije=${[...STRANE.map((x) => [x, x, SMJER[z.location]?.[x]]), ["", "Cijeli"]]} na=${(side) => mij(z.id, { side })} />
       <div class="oznaka">Na koliko plaća?</div>
       <${Izbor} ime="Period" v=${z.periodMonths} opcije=${PERIODI.map((n) => [n, L.mjeseci(n)])} na=${(periodMonths) => mij(z.id, { periodMonths })} />
       <label for=${"c" + z.id}>Cijena za ${L.zaMjeseci(z.periodMonths)} (KM)</label>

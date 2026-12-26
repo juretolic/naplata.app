@@ -51,6 +51,8 @@ h1+.kartica,.sitno+.kartica,.biljeska+.kartica{margin-top:16px}
 .red .desno{text-align:right;flex:none}
 .pauza b{color:var(--siva)}
 .red svg{width:24px;height:24px;flex:none}
+.smjer{display:block;font-size:15px}
+.izbor small{display:block;font-size:14px;font-weight:500;line-height:1.2}
 .crveno{color:var(--crvena)}
 
 /* Donja traka */
